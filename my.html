@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{display:flex;background:#f5f7fa}
+.sidebar{width:70px;background:white;height:100vh;position:fixed;display:flex;flex-direction:column;align-items:center;padding:25px 0;gap:28px;font-size:12px;color:#666}
+.sidebar .item{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:6px;width:100%}
+.sidebar .item.active{color:#0066ff}
+.content{margin-left:70px;padding:20px;flex:1}
+.user-info{background:white;padding:20px;border-radius:12px;display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.user-info img{width:60px;height:60px;border-radius:50%}
+.my-post{background:white;padding:15px;border-radius:12px;margin-bottom:10px}
+</style>
+</head>
+<div class="sidebar">
+  <div class="item" onclick="go('index')"><span>首页</span></div>
+  <div class="item" onclick="go('publish')"><span>发布</span></div>
+  <div class="item active" onclick="go('my')"><span>我的</span></div>
+  <div class="item" onclick="go('msg')"><span>消息</span></div>
+</div>
+<div class="content">
+  <div class="user-info" id="userInfo"></div>
+  <h3>我的动态</h3>
+  <div id="myPosts" style="margin-top:10px"></div>
+</div>
+<script>
+function go(p){p==='index'&&location.href='index.html';p==='publish'&&location.href='publish.html';p==='my'&&location.href='my.html'}
+window.onload=()=>{
+  const u=JSON.parse(localStorage.getItem('user')||'{}')
+  userInfo.innerHTML=`<img src="${u.avatar||'https://picsum.photos/64/64'}"><div><div style="font-weight:bold">${u.nickname}</div></div>`
+  const p=JSON.parse(localStorage.getItem('posts')||'[]')
+  myPosts.innerHTML=p.map(i=>`<div class="my-post">${i.content}</div>`).join('')||'<div style="color:#999">暂无动态</div>'
+}
+</script>
+</body>
+</html>

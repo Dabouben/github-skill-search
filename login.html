@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录</title>
+<style>
+*{box-sizing:border-box;font-family:Arial}
+html,body{height:100%;margin:0;padding:0}
+body{
+  background-image:url('bg.jpg');
+  background-size:cover;
+  background-position:center;
+  background-attachment:fixed;
+  display:flex;align-items:center;justify-content:center;
+}
+body::before{
+  content:'';position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,0.4);z-index:1;
+}
+.login-box{
+  background:rgba(255,255,255,0.92);
+  width:340px;padding:30px;border-radius:16px;
+  box-shadow:0 4px 20px rgba(0,0,0,0.3);
+  position:relative;z-index:2;
+}
+h2{text-align:center;margin-bottom:20px}
+input{width:100%;padding:10px;margin:8px 0;border:1px solid #ddd;border-radius:8px}
+.btn{width:100%;padding:10px;background:#0066ff;color:white;border:none;border-radius:8px;margin:8px 0}
+.gray{background:#eee;color:#333}
+.avatar-preview{width:80px;height:80px;background:#ddd;border-radius:50%;margin:10px auto;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden}
+#avatarInput{display:none}
+</style>
+</head>
+<body>
+<div class="login-box">
+  <h2>欢迎登录</h2>
+  <div class="avatar-preview" id="avatarPreview">头像</div>
+  <input type="file" id="avatarInput" accept="image/*">
+  <input type="text" id="nickname" placeholder="设置你的昵称">
+  <button class="btn" onclick="login()">登录/完成</button>
+  <button class="btn gray" onclick="skipLogin()">跳过登录</button>
+</div>
+<script>
+let avatarUrl=''
+const avatarPreview=document.getElementById('avatarPreview')
+avatarPreview.onclick=()=>avatarInput.click()
+avatarInput.onchange=e=>{
+  const f=e.target.files[0]
+  if(!f)return
+  avatarUrl=URL.createObjectURL(f)
+  avatarPreview.innerHTML=`<img src="${avatarUrl}" width=80 height=80>`
+}
+function login(){
+  const nick=nickname.value||'用户'
+  localStorage.setItem('user',JSON.stringify({nickname:nick,avatar:avatarUrl}))
+  location.href='index.html'
+}
+function skipLogin(){
+  localStorage.setItem('user',JSON.stringify({nickname:'游客',avatar:'https://picsum.photos/64/64'}))
+  location.href='index.html'
+}
+</script>
+</body>
+</html>

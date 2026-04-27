@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>动态广场</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{display:flex;background:#f5f7fa}
+.sidebar{width:70px;background:white;height:100vh;position:fixed;display:flex;flex-direction:column;align-items:center;padding:25px 0;gap:28px;font-size:12px;color:#666}
+.sidebar .item{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:6px;width:100%}
+.sidebar .item.active{color:#0066ff}
+.content{margin-left:70px;padding:20px;flex:1;overflow-y:auto;height:100vh}
+.post{background:white;border-radius:12px;padding:16px;margin-bottom:12px}
+.post-author{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.post-author img{width:32px;height:32px;border-radius:50%}
+.post-content{margin:10px 0}
+.post-img{max-width:100%;border-radius:8px;margin:8px 0}
+.post-actions{display:flex;gap:16px;color:#666;font-size:14px;margin-top:10px}
+.comment-box{margin-top:10px;padding-top:10px;border-top:1px solid #eee}
+.comment-input{width:100%;padding:6px;border:1px solid #ddd;border-radius:6px;margin-top:6px}
+.comment-item{font-size:13px;padding:4px 0}
+</style>
+</head>
+<div class="sidebar">
+  <div class="item active" onclick="go('index')"><span>首页</span></div>
+  <div class="item" onclick="go('publish')"><span>发布</span></div>
+  <div class="item" onclick="go('my')"><span>我的</span></div>
+  <div class="item" onclick="go('msg')"><span>消息</span></div>
+</div>
+<div class="content" id="postList">加载中...</div>
+<script>
+function go(p){p==='index'&&location.href='index.html';p==='publish'&&location.href='publish.html';p==='my'&&location.href='my.html';p==='msg'&&alert('开发中')}
+function loadPosts(){
+  const list=document.getElementById('postList')
+  const posts=JSON.parse(localStorage.getItem('posts')||'[]')
+  if(posts.length===0){list.innerHTML='<div style="text-align:center;padding:40px;color:#999">暂无动态</div>';return}
+  list.innerHTML=posts.map((p,i)=>`
+  <div class="post">
+    <div class="post-author"><img src="${p.userAvatar}"><div>${p.userName}</div></div>
+    <div class="post-content">${p.content}</div>
+    ${p.img?`<img src="${p.img}" class="post-img">`:''}
+    <div class="post-actions">
+      <span onclick="like(${i})">❤️ ${p.like||0}</span>
+      <span>💬 ${p.comments?.length||0}</span>
+    </div>
+    <div class="comment-box">
+      ${(p.comments||[]).map(c=>`<div class="comment-item">${c.nick}: ${c.text}</div>`).join('')}
+      <input class="comment-input" onkeydown="event.key==='Enter'&&comment(${i},this)">
+    </div>
+  </div>`).join('')
+}
+function like(i){const p=JSON.parse(localStorage.getItem('posts')||'[]');p[i].like=(p[i].like||0)+1;localStorage.setItem('posts',JSON.stringify(p));loadPosts()}
+function comment(i,inp){const u=JSON.parse(localStorage.getItem('user')||'{"nickname":"匿名"}');const t=inp.value.trim();if(!t)return;const p=JSON.parse(localStorage.getItem('posts')||'[]');if(!p[i].comments)p[i].comments=[];p[i].comments.push({nick:u.nickname,text:t});localStorage.setItem('posts',JSON.stringify(p));inp.value='';loadPosts()}
+window.onload=loadPosts
+</script>
+</body>
+</html>
