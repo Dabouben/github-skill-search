@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>发布动态</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background: #f5f5f5;
+            padding: 15px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .content-input {
+            width: 100%;
+            min-height: 120px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 16px;
+            resize: vertical;
+            outline: none;
+            margin-bottom: 15px;
+        }
+        .tags {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .tag {
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: #f2f2f2;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .tag.active {
+            background: #42b983;
+            color: white;
+        }
+        .photo-area {
+            margin-bottom: 15px;
+        }
+        .photo-preview {
+            width: 120px;
+            height: 120px;
+            border: 1px dashed #ccc;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            margin-bottom: 10px;
+        }
+        .photo-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+        .del-btn {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: red;
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .agreement {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .publish-btn {
+            width: 100%;
+            height: 44px;
+            background: #42b983;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .publish-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        #fileInput {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="title">发布动态</div>
+        
+        <textarea 
+            class="content-input" 
+            id="contentInput" 
+            placeholder="分享你的想法..."
+        ></textarea>
+
+        <div class="tags" id="tagContainer">
+            <div class="tag active" data-tag="趣事">趣事</div>
+            <div class="tag" data-tag="照片">照片</div>
+            <div class="tag" data-tag="吐槽">吐槽</div>
+            <div class="tag" data-tag="日常">日常</div>
+        </div>
+
+        <div class="photo-area">
+            <div class="photo-preview" id="photoPreview">
+                <span>点击添加图片</span>
+            </div>
+            <input type="file" id="fileInput" accept="image/jpeg,image/png,image/gif">
+        </div>
+
+        <div class="agreement">
+            <input type="checkbox" id="agreementCheck">
+            <label for="agreementCheck">我已阅读并同意用户协议和隐私政策</label>
+        </div>
+
+        <button class="publish-btn" id="publishBtn" disabled>发布</button>
+    </div>
+
+    <script>
+        // 全局配置
+        const config = {
+            maxSize: 10 * 1024 * 1024,
+            allowedTypes: ['image/jpeg', 'image/png', 'image/gif'],
+            maxWidth: 1920,
+            maxHeight: 1920
+        };
+
+        // 状态数据
+        let state = {
+            content: '',
+            currentTag: '趣事',
+            photoFile: null,
+            photoUrl: '',
+            agreementChecked: false,
+            publishing: false
+        };
+
+        // 初始化
+        window.onload = function() {
+            // 读取协议状态
+            const agreed = localStorage.getItem('agreementAccepted');
+            if (agreed) {
+                document.getElementById('agreementCheck').checked = true;
+                state.agreementChecked = true;
+                checkPublishEnable();
+            }
+            initEvents();
+        };
+
+        // 绑定事件
+        function initEvents() {
+            // 文本输入
+            document.getElementById('contentInput').addEventListener('input', function(e) {
+                state.content = e.target.value;
+                checkPublishEnable();
+            });
+
+            // 标签切换
+            document.querySelectorAll('.tag').forEach(tag => {
+                tag.addEventListener('click', function() {
+                    document.querySelectorAll('.tag').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    state.currentTag = this.dataset.tag;
+                });
+            });
+
+            // 选择图片
+            document.getElementById('photoPreview').addEventListener('click', function() {
+                document.getElementById('fileInput').click();
+            });
+
+            // 文件选择
+            document.getElementById('fileInput').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                handlePhoto(file);
+            });
+
+            // 协议勾选
+            document.getElementById('agreementCheck').addEventListener('change', function(e) {
+                state.agreementChecked = e.target.checked;
+                checkPublishEnable();
+            });
+
+            // 发布
+            document.getElementById('publishBtn').addEventListener('click', publishPost);
+        }
+
+        // 检查发布按钮是否可用
+        function checkPublishEnable() {
+            const btn = document.getElementById('publishBtn');
+            btn.disabled = !(state.agreementChecked && (state.content || state.photoUrl));
+        }
+
+        // 处理图片
+        function handlePhoto(file) {
+            // 大小校验
+            if (file.size > config.maxSize) {
+                alert('图片不能超过10MB');
+                return;
+            }
+            // 类型校验
+            if (!config.allowedTypes.includes(file.type)) {
+                alert('仅支持JPG、PNG、GIF');
+                return;
+            }
+            // 尺寸校验
+            const img = new Image();
+            img.onload = function() {
+                if (img.width > config.maxWidth || img.height > config.maxHeight) {
+                    if (!confirm(`图片尺寸${img.width}×${img.height}，超过1920×1920，仍要使用吗？`)) {
+                        return;
+                    }
+                }
+                // 预览
+                state.photoFile = file;
+                state.photoUrl = URL.createObjectURL(file);
+                renderPhotoPreview();
+                checkPublishEnable();
+            };
+            img.src = URL.createObjectURL(file);
+        }
+
+        // 渲染图片预览
+        function renderPhotoPreview() {
+            const box = document.getElementById('photoPreview');
+            if (state.photoUrl) {
+                box.innerHTML = `
+                    <img src="${state.photoUrl}" />
+                    <div class="del-btn" onclick="removePhoto()">×</div>
+                `;
+            } else {
+                box.innerHTML = '<span>点击添加图片</span>';
+            }
+        }
+
+        // 删除图片
+        window.removePhoto = function() {
+            state.photoFile = null;
+            state.photoUrl = '';
+            document.getElementById('fileInput').value = '';
+            renderPhotoPreview();
+            checkPublishEnable();
+        };
+
+        // 发布主函数
+        async function publishPost() {
+            if (state.publishing) return;
+            state.publishing = true;
+            document.getElementById('publishBtn').disabled = true;
+            document.getElementById('publishBtn').textContent = '发布中...';
+
+            try {
+                // 1. 文字安全检测
+                if (state.content) {
+                    const checkOk = await checkTextSecurity(state.content);
+                    if (!checkOk) {
+                        throw new Error('内容包含不当信息');
+                    }
+                }
+
+                // 2. 上传图片
+                let photoUrl = '';
+                if (state.photoFile) {
+                    photoUrl = await uploadPhoto(state.photoFile);
+                    // 图片安全检测
+                    const imgCheck = await checkImageSecurity(photoUrl);
+                    if (!imgCheck) {
+                        throw new Error('图片违规');
+                    }
+                }
+
+                // 3. 提交数据
+                await submitPost(state.currentTag, state.content, photoUrl);
+
+                // 4. 成功
+                alert('发布成功！');
+                localStorage.setItem('agreementAccepted', 'true');
+                resetForm();
+
+            } catch (err) {
+                alert('发布失败：' + err.message);
+            } finally {
+                state.publishing = false;
+                document.getElementById('publishBtn').textContent = '发布';
+                checkPublishEnable();
+            }
+        }
+
+        // 文字安全检测（模拟）
+        function checkTextSecurity(content) {
+            console.log('检测文字:', content);
+            return new Promise(resolve => setTimeout(() => resolve(true), 500));
+        }
+
+        // 图片上传（模拟）
+        function uploadPhoto(file) {
+            console.log('上传图片:', file);
+            return new Promise(resolve => setTimeout(() => resolve('https://example.com/upload/' + file.name), 1000));
+        }
+
+        // 图片安全检测（模拟）
+        function checkImageSecurity(url) {
+            console.log('检测图片:', url);
+            return new Promise(resolve => setTimeout(() => resolve(true), 500));
+        }
+
+        // 提交发布（模拟）
+        function submitPost(tag, content, photo) {
+            const data = {
+                tag,
+                content,
+                photo,
+                createTime: new Date().toISOString()
+            };
+            console.log('提交数据:', data);
+            return new Promise(resolve => setTimeout(resolve, 800));
+        }
+
+        // 重置表单
+        function resetForm() {
+            state = {
+                content: '',
+                currentTag: '趣事',
+                photoFile: null,
+                photoUrl: '',
+                agreementChecked: state.agreementChecked,
+                publishing: false
+            };
+            document.getElementById('contentInput').value = '';
+            document.getElementById('fileInput').value = '';
+            renderPhotoPreview();
+            checkPublishEnable();
+        }
+    </script>
+</body>
+</html>
